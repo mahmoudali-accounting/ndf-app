@@ -31,18 +31,13 @@ jobs:
           unzip -q pkg/*.zip -d tmp
           cp -a tmp/*/. site/
 
-      - name: refresh feed
+      - name: feed (encrypted only)
         run: |
           set -e
-          for id in 1Vb11pcrlZLgqpDLcK14afPTrGAenKOxM 1-yLxiCwJeRMgLJeKssStIznB8josfVbl 1d4lKDKCrTEmcnm4nnQUauRysWNzbA-nL; do
-            if curl -sSL -o feed.new "https://drive.usercontent.google.com/download?id=$id&export=download" \
-               && python3 -c "import json;d=json.load(open('feed.new'));assert d['tabs']['data']" 2>/dev/null; then
-              python3 -c "import json;d=json.load(open('feed.new'));open('site/feed.json','w').write(json.dumps(d,ensure_ascii=False))"
-              echo "feed ok: $id"
-              break
-            fi
-          done
-          ls -la site/feed.json
+          rm -f site/feed.json
+          if [ -f feed.enc.json ]; then cp feed.enc.json site/feed.enc.json; fi
+          test -f site/feed.enc.json
+          ls -la site/feed.enc.json
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
