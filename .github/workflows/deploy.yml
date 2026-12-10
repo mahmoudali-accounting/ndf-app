@@ -1,0 +1,60 @@
+name: deploy
+
+on:
+  push:
+  schedule:
+    - cron: "35 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: get app package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v4.8 --pattern '*.zip' --dir pkg --clobber
+          rm -rf tmp site
+          mkdir -p tmp site
+          unzip -q pkg/*.zip -d tmp
+          cp -a tmp/ndf-web-4.8/. site/
+
+      - name: refresh feed
+        run: |
+          set -e
+          for id in 1Vb11pcrlZLgqpDLcK14afPTrGAenKOxM 1-yLxiCwJeRMgLJeKssStIznB8josfVbl 1d4lKDKCrTEmcnm4nnQUauRysWNzbA-nL; do
+            if curl -sSL -o feed.new "https://drive.usercontent.google.com/download?id=$id&export=download" \
+               && python3 -c "import json;d=json.load(open('feed.new'));assert d['tabs']['data']" 2>/dev/null; then
+              python3 -c "import json;d=json.load(open('feed.new'));open('site/feed.json','w').write(json.dumps(d,ensure_ascii=False))"
+              echo "feed ok: $id"
+              break
+            fi
+          done
+          ls -la site/feed.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
