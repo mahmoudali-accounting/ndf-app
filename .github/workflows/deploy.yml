@@ -29,7 +29,7 @@ jobs:
           rm -rf tmp site
           mkdir -p tmp site
           unzip -q pkg/*.zip -d tmp
-          cp -a tmp/ndf-web-4.8/. site/
+          cp -a tmp/*/. site/
 
       - name: refresh feed
         run: |
