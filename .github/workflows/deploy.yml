@@ -29,7 +29,8 @@ jobs:
           rm -rf tmp site
           mkdir -p tmp site
           unzip -q pkg/*.zip -d tmp
-          cp -a tmp/. site/   # كل حاجة بما فيها الملفات اللي في جذر الحزمة
+          # الحزمة ممكن تكون ملفاتها في الجذر أو جوه مجلد site — نتعامل مع الحالتين
+          if [ -d tmp/site ]; then cp -a tmp/site/. site/; else cp -a tmp/. site/; fi
 
       - name: feed (encrypted only)
         run: |
