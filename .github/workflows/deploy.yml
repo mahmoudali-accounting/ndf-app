@@ -1,0 +1,58 @@
+name: deploy
+on:
+  push:
+  schedule:
+    - cron: "35 7 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: get app package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # الملف ممكن يوصل بعد الـpush بلحظات: بنحاول ٦ مرات قبل ما نفشل
+          for i in 1 2 3 4 5 6; do
+            if gh release download --pattern '*.zip' --dir pkg --clobber 2>/dev/null && ls pkg/*.zip >/dev/null 2>&1; then
+              echo "package downloaded on attempt $i"; break
+            fi
+            echo "attempt $i: no package yet, waiting 15s"; sleep 15
+          done
+          ls -l pkg/*.zip
+          rm -rf tmp site
+          mkdir -p tmp site
+          unzip -q pkg/*.zip -d tmp
+          if [ -d tmp/site ]; then cp -a tmp/site/. site/; else cp -a tmp/. site/; fi
+      - name: guard
+        run: |
+          set -e
+          test -f site/feed.enc.json
+          test -f site/app.enc.json
+          if grep -rlE 'N/NW-3|N/W-4|5,709,102|5709102|423\.82|13792796|NDF-2026' site; then
+            echo 'ERROR: readable data in the published output'; exit 1
+          fi
+          BAD=$(find site -type f | sed 's|^site/||' | grep -vE '^(index\.html|sw\.js|manifest\.webmanifest|feed\.enc\.json|app\.enc\.json|js/[a-z0-9._-]+\.js|js/[a-z0-9._-]+\.enc\.json|css/[a-z0-9._-]+\.css|fonts/[A-Za-z0-9._-]+\.ttf|icons/[a-z0-9._-]+\.png|img/[a-z0-9._-]+\.(jpg|png)|tracking/index\.html|tracking/app\.js|tracking/app\.css|tracking/sw\.js|tracking/secure-web\.js|tracking/manifest\.webmanifest|tracking/spec/[a-z0-9._-]+\.(js|json)|tracking/icons/[a-z0-9._-]+\.png)$' || true)
+          if [ -n "$BAD" ]; then echo 'ERROR: files outside the publish allowlist:'; echo "$BAD"; exit 1; fi
+          ls -la site/feed.enc.json site/app.enc.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
