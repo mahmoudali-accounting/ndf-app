@@ -37,6 +37,14 @@ jobs:
           rm -f site/feed.json
           if [ -f feed.enc.json ]; then cp feed.enc.json site/feed.enc.json; fi
           test -f site/feed.enc.json
+          # بوابة: أي فيد خام في المخرجات بيفشّل النشر
+          if [ -f site/feed.json ]; then echo 'ERROR: site/feed.json must never be published'; exit 1; fi
+          RAW=$(find site -type f -name '*.json' ! -name 'feed.enc.json' -exec grep -l 'nidoco-wells-data' {} + 2>/dev/null || true)
+          if [ -n "$RAW" ]; then
+            echo 'ERROR: plaintext feed found in the published output:'
+            echo "$RAW"
+            exit 1
+          fi
           ls -la site/feed.enc.json
 
       - uses: actions/configure-pages@v5
