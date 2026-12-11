@@ -9,6 +9,16 @@ on:
 permissions:
   contents: read
   pages: write
+
+on:
+  push:
+  schedule:
+    - cron: "35 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
   id-token: write
 
 concurrency:
@@ -53,6 +63,7 @@ jobs:
                  icons/icon-180.png icons/icon-192.png icons/icon-512.png icons/maskable-512.png
                  tracking/icons/icon-192.png tracking/icons/icon-512.png tracking/icons/maskable-512.png
                  img/splash.jpg'
+          ALLOW=$(echo $ALLOW)   # نطوي الأسطر لمسافات عشان المطابقة تشتغل
           BAD=''
           while IFS= read -r f; do
             rel=${f#site/}
