@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5f8a">
+<title>NDF production app.</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="A/M">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+<style>
+/* شاشة البداية: الاسم لوحده على الشاشة كلها، وبعدها التطبيق */
+#splash{position:fixed;inset:0;z-index:9999;
+  background:#0B3F5C url('../img/splash.jpg') center/cover no-repeat;
+  transition:opacity .45s ease, visibility .45s ease}
+#splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="splash" role="status" aria-label="NDF production app. By Eng. : Mahmoud Ali"></div>
+<script>
+  // شاشة البداية بتقعد ثانيتين تقريبًا، وبعدها بتختفي بهدوء.
+  (function () {
+    var el = document.getElementById('splash');
+    if (!el) return;
+    // شاشة البداية في التطبيق الأم بس. الصفحات دي بتتفتح جوّاه، فمش بتعيد الشاشة.
+    var seen = false;
+    try { seen = sessionStorage.getItem('ndf_splash_seen') === '1'; } catch (e) {}
+    if (seen) { el.className = 'gone'; el.style.display = 'none'; return; }
+    try { sessionStorage.setItem('ndf_splash_seen', '1'); } catch (e) {}
+    var t0 = Date.now();
+    function hide() {
+      var wait = Math.max(0, 3000 - (Date.now() - t0));
+      setTimeout(function () { el.className = 'gone'; }, wait);
+    }
+    if (document.readyState === 'complete') hide();
+    else window.addEventListener('load', hide);
+    setTimeout(function () { el.className = 'gone'; }, 3600);
+  })();
+</script>
+<header class="top" id="top"></header>
+<main id="main"></main>
+<button class="backbtn" id="backBottom" type="button" aria-label="رجوع" style="display:none"></button>
+<nav class="bottom">
+  <a href="#/production" data-k="production">
+    <svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16"/><path d="M8 15l3-4 3 2 4-6"/></svg>
+    الإنتاج
+  </a>
+  <a href="#/raw" data-k="raw">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    الرو
+  </a>
+  <a href="#/wells" data-k="wells">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>
+    الآبار
+  </a>
+  <a href="#/flared" data-k="flared">
+    <svg viewBox="0 0 24 24"><path d="M12 3c3 4 5 6 5 9a5 5 0 01-10 0c0-3 2-5 5-9z"/></svg>
+    الفليرد
+  </a>
+  <a href="#/diagram" data-k="diagram">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/><path d="M10 6.5h4a3 3 0 013 3V15"/></svg>
+    الدياجرام
+  </a>
+</nav>
+<script src="../js/secure.js"></script>
+<script src="../js/actkey.js"></script>
+<script src="../js/gate-net.js"></script>
+<script src="spec/block-geometry.js"></script>
+<script src="../js/decrypt.js"></script>
+<script src="../js/chartexp.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
