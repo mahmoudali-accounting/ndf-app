@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="navy">
+<head>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0F3D5C">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mahmoudali-accounting.github.io https://script.google.com https://script.googleusercontent.com; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>NDF production app.</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NDF">
+<meta name="application-name" content="NDF production app">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/wells.css">
+<link rel="stylesheet" href="css/reminders.css">
+<link rel="stylesheet" href="css/web.css">
+<style>
+/* شاشة البداية: الاسم لوحده على الشاشة كلها، وبعدها التطبيق */
+#splash{position:fixed;inset:0;z-index:9999;
+  background:#0B3F5C url('img/splash.jpg') center/cover no-repeat;
+  transition:opacity .45s ease, visibility .45s ease}
+#splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+
+/* شاشة كلمة السر (نسخة الويب): قبلها مفيش أي سكربت للتطبيق بيتحمّل */
+#gate{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:#0B3F5C url('img/splash.jpg') center/cover no-repeat;
+  font-family:"Noto Sans Arabic","Segoe UI",system-ui,-apple-system,sans-serif;color:#fff}
+#gate.hide{display:none}
+#gate .gbox{width:100%;max-width:360px;background:rgba(6,32,48,.86);border:1px solid rgba(255,255,255,.14);
+  border-radius:18px;padding:22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45);text-align:center}
+#gate img{width:74px;height:74px;border-radius:50%;display:block;margin:0 auto 10px}
+#gate h1{font-size:18px;margin:0 0 2px;font-weight:700}
+#gate .by{font-size:12px;opacity:.8;margin:0 0 16px}
+#gate input{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:2px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.08);color:#fff;font-size:17px;text-align:center;letter-spacing:1px}
+#gate input:focus{outline:none;border-color:#5fc6f2}
+#gate button{width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#1E88C7;color:#fff;
+  font-size:17px;font-weight:700;font-family:inherit}
+#gate button:disabled{opacity:.6}
+#gate .err{min-height:20px;margin-top:10px;font-size:13px;color:#ffb4ad}
+#gate .hint{margin:12px 0 0;font-size:11px;line-height:1.7;opacity:.62}
+</style>
+</head>
+<body>
+<div id="splash" role="status" aria-label="NDF production app. By Eng. : Mahmoud Ali"></div>
+<script>
+  // شاشة البداية بتقعد ثانيتين تقريبًا، وبعدها بتختفي بهدوء.
+  (function () {
+    var el = document.getElementById('splash');
+    if (!el) return;
+    var seen = false;
+    try { seen = sessionStorage.getItem('ndf_splash_seen') === '1'; } catch (e) {}
+    if (seen) { el.className = 'gone'; el.style.display = 'none'; return; }
+    try { sessionStorage.setItem('ndf_splash_seen', '1'); } catch (e) {}
+    var t0 = Date.now(), done = false;
+    function hide() {
+      if (done) return; done = true;
+      var wait = Math.max(0, 350 - (Date.now() - t0));
+      setTimeout(function () { el.className = 'gone'; }, wait);
+    }
+    var iv = setInterval(function () {
+      if (window.__nidoco && window.__nidoco.ready) { clearInterval(iv); hide(); }
+    }, 100);
+    window.addEventListener('load', function () { setTimeout(hide, 450); });
+    setTimeout(function () { clearInterval(iv); hide(); }, 1400);
+  })();
+</script>
+
+<div id="gate">
+  <form class="gbox" id="gform" autocomplete="off">
+    <img src="icons/icon-192.png" alt="">
+    <h1 dir="ltr">NDF production app.</h1>
+    <p class="by" dir="ltr">By Eng. : Mahmoud Ali</p>
+    <input id="gpass" type="password" inputmode="text" placeholder="كلمة السر" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button id="ggo" type="submit">فتح</button>
+    <div class="err" id="gerr"></div>
+    <p class="hint">النسخة دي للأجهزة المصرّح لها بس. لو مش معاك كلمة السر، كلّم المهندس محمود.</p>
+  </form>
+</div>
+
+<div class="app">
+  <div id="topbarHost"></div>
+  <main id="view" class="view"></main>
+  <nav id="tabbar" class="tabbar"></nav>
+</div>
+<div id="sheetRoot"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input id="fileIn" type="file" accept=".xlsx,.xls,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/json" hidden>
+
+<script src="js/webgate.js"></script>
+
+<script type="text/x-ndf-deferred" src="js/vendor/qrcode.js"></script>
+<script type="text/x-ndf-deferred" src="js/vendor/jsQR.js"></script>
+<script type="text/x-ndf-deferred" src="js/actkey.js"></script>
+<script type="text/x-ndf-deferred" src="js/gate-net.js"></script>
+<script type="text/x-ndf-deferred" src="js/activate.js"></script>
+<script type="text/x-ndf-deferred" src="js/activate-ui.js"></script>
+<script type="text/x-ndf-deferred" src="js/util.js"></script>
+<script type="text/x-ndf-deferred" src="js/i18n.js"></script>
+<script type="text/x-ndf-deferred" src="js/xlsx.js"></script>
+<script type="text/x-ndf-deferred" src="js/noros.js"></script>
+<script type="text/x-ndf-deferred" src="js/engine.js"></script>
+<script type="text/x-ndf-deferred" src="js/secure.js"></script>
+<script type="text/x-ndf-deferred" src="js/decrypt.js"></script>
+<script type="text/x-ndf-deferred" src="js/feed.js"></script>
+<script type="text/x-ndf-deferred" src="js/store.js"></script>
+<script type="text/x-ndf-deferred" src="js/trend.js"></script>
+<script type="text/x-ndf-deferred" src="js/export.js"></script>
+<script type="text/x-ndf-deferred" src="js/version.js"></script>
+<script type="text/x-ndf-deferred" src="js/amindex.js"></script>
+<script type="text/x-ndf-deferred" src="js/amask.js"></script>
+<script type="text/x-ndf-deferred" src="js/askx.js"></script>
+<script type="text/x-ndf-deferred" src="js/chat.js"></script>
+<script type="text/x-ndf-deferred" src="js/reminders.js"></script>
+<script type="text/x-ndf-deferred" src="js/remind-nlu.js"></script>
+<script type="text/x-ndf-deferred" src="js/shrink.js"></script>
+<script type="text/x-ndf-deferred" src="js/app.js"></script>
+<script>
+// أوفلاين بعد أول فتح: التطبيق بيتخزّن، وملف البيانات بيتجاب من الشبكة كل مرة.
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>
