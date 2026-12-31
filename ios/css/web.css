@@ -1,0 +1,17 @@
+/* نسخة الويب: نفس التطبيق، بعرض مريح على شاشة الكمبيوتر */
+html, body { height: 100%; }
+body { background: #0B2438; }
+.app {
+  max-width: 900px; margin: 0 auto; height: 100%;
+  background: var(--bg); box-shadow: 0 0 60px rgba(0, 0, 0, .35);
+}
+@media (max-width: 900px) {
+  .app { max-width: none; box-shadow: none; }
+  body { background: var(--bg); }
+}
+@media (min-width: 901px) { .view { padding-top: 18px; } }
+/* آيفون في وضع التطبيق: احترام شريط الحالة والجزء السفلي */
+@media (display-mode: standalone) {
+  .topbar { padding-top: calc(10px + env(safe-area-inset-top)); }
+  .tabbar { padding-bottom: env(safe-area-inset-bottom); }
+}
